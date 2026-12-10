@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
-	import { Search, Loader2, Crosshair, Clock, Trash2, Globe, X, ChevronUp } from 'lucide-svelte';
+	import { Search, Loader2, Crosshair, MousePointerClick, Clock, Trash2, Globe, X, ChevronUp } from 'lucide-svelte';
 	import { poisStore } from '$lib/stores/poisStore.svelte';
 	import Dropdown from './Dropdown.svelte';
 	import ResultCard from './ResultCard.svelte';
@@ -105,6 +105,13 @@
 		setTimeout(() => (suggestions = []), 150);
 	}
 
+	/* ── Fly back to the selected address ───────────────── */
+	function recenter() {
+		if (!searchStore.selectedAddress) return;
+		mapStore.flyTo(searchStore.selectedAddress.coordinates);
+		sheetOpen = false;
+	}
+
 	/* ── Select all on focus (easy re-search) ───────────── */
 	function handleFocus() {
 		inputEl?.select();
@@ -174,13 +181,21 @@
 				</button>
 			{/if}
 
+			{#if searchStore.selectedAddress && !mapStore.isReverseMode}
+				<button class="icon-btn recenter-btn" onclick={recenter} title={t.recenter} aria-label={t.recenter}>
+					<Crosshair size={14} />
+				</button>
+			{/if}
+
 			<button
-				class="reverse-btn"
+				class="icon-btn reverse-btn"
 				class:active={mapStore.isReverseMode}
 				onclick={() => mapStore.toggleReverseMode()}
 				title={mapStore.isReverseMode ? t.reverseOff : t.reverseOn}
+				aria-label={mapStore.isReverseMode ? t.reverseOff : t.reverseOn}
+				aria-pressed={mapStore.isReverseMode}
 			>
-				<Crosshair size={14} />
+				<MousePointerClick size={14} />
 			</button>
 		</div>
 
@@ -408,7 +423,7 @@
 		background: #2a2a2a;
 	}
 
-	.reverse-btn {
+	.icon-btn {
 		flex-shrink: 0;
 		display: flex;
 		align-items: center;
@@ -421,6 +436,12 @@
 		color: var(--color-text-muted);
 		cursor: pointer;
 		transition: color 150ms, background 150ms, border-color 150ms;
+	}
+
+	.recenter-btn:hover {
+		color: var(--color-accent);
+		background: var(--color-accent-glow);
+		border-color: var(--color-accent);
 	}
 
 	.reverse-btn:hover,
@@ -554,7 +575,7 @@
 		}
 
 		.lang-btn,
-		.reverse-btn {
+		.icon-btn {
 			min-width: 44px;
 			min-height: 36px;
 			justify-content: center;
