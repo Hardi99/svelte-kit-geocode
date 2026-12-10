@@ -22,6 +22,8 @@ export const labels = {
 		poiClear: 'Effacer',
 		poiEmpty: 'Aucun POI dans ce rayon',
 		poiError: 'Erreur — réessayez',
+		sheetExpand: 'Afficher les détails',
+		sheetCollapse: 'Masquer les détails',
 	},
 	en: {
 		title: 'Géocode',
@@ -46,6 +48,8 @@ export const labels = {
 		poiClear: 'Clear',
 		poiEmpty: 'No POIs found in this radius',
 		poiError: 'Error — please retry',
+		sheetExpand: 'Show details',
+		sheetCollapse: 'Hide details',
 	}
 } as const;
 

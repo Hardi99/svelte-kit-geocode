@@ -263,4 +263,32 @@
 		background: rgba(239, 68, 68, 0.08);
 		border: 1px solid rgba(239, 68, 68, 0.2);
 	}
+
+	/* Finger-sized targets on touch screens */
+	@media (max-width: 640px) {
+		.poi-header {
+			min-height: 44px;
+		}
+
+		.radius-pills,
+		.categories {
+			gap: 8px;
+		}
+
+		.pill,
+		.cat-chip {
+			min-height: 36px;
+			font-size: 12px;
+		}
+
+		.pill {
+			padding: 0 12px;
+		}
+
+		.clear-btn {
+			min-height: 36px;
+			padding: 0 10px;
+			font-size: 12px;
+		}
+	}
 </style>

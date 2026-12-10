@@ -2,7 +2,7 @@
 	import { onMount, onDestroy } from 'svelte';
 	import maplibregl from 'maplibre-gl';
 	import 'maplibre-gl/dist/maplibre-gl.css';
-	import { PUBLIC_MAPTILER_KEY } from '$env/static/public';
+	import { MAP_STYLE_URL, MOBILE_QUERY } from '$lib/map/style';
 	import { setMap, mapStore } from '$lib/stores/mapStore.svelte';
 	import { reverseGeocode } from '$lib/api/adresse';
 	import { searchStore } from '$lib/stores/searchStore.svelte';
@@ -32,17 +32,20 @@
 	onMount(() => {
 		map = new maplibregl.Map({
 			container,
-			style: `https://api.maptiler.com/maps/streets/style.json?key=${PUBLIC_MAPTILER_KEY}`,
+			style: MAP_STYLE_URL,
 			center: [2.3522, 48.8566],
 			zoom: 12,
 			attributionControl: false
 		});
 
+		/* On mobile the bottom sheet covers the bottom corners: attribution goes top-right,
+		   and zoom buttons are dropped (pinch to zoom) */
+		const mobile = matchMedia(MOBILE_QUERY).matches;
 		map.addControl(
 			new maplibregl.AttributionControl({ compact: true }),
-			'bottom-right'
+			mobile ? 'top-right' : 'bottom-right'
 		);
-		map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+		if (!mobile) map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
 
 		map.on('load', () => {
 			mapStore.setMapLoaded(true);
@@ -155,6 +158,13 @@
 	}
 
 	/* ── POI Popup ──────────────────────────────────── */
+	/* Keep the attribution below the mobile search card */
+	@media (max-width: 640px) {
+		:global(.maplibregl-ctrl-top-right) {
+			top: calc(104px + env(safe-area-inset-top));
+		}
+	}
+
 	:global(.poi-popup .maplibregl-popup-content) {
 		background: #111111;
 		color: #f5f5f5;

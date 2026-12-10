@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fly } from 'svelte/transition';
-	import { Search, Loader2, Crosshair, Clock, Trash2, Globe, X } from 'lucide-svelte';
+	import { Search, Loader2, Crosshair, Clock, Trash2, Globe, X, ChevronUp } from 'lucide-svelte';
 	import { poisStore } from '$lib/stores/poisStore.svelte';
 	import Dropdown from './Dropdown.svelte';
 	import ResultCard from './ResultCard.svelte';
@@ -20,6 +20,11 @@
 	let inputEl: HTMLInputElement;
 	let debounceTimer: ReturnType<typeof setTimeout>;
 	let searchController: AbortController | null = null;
+	/* Mobile bottom sheet: collapsed shows a one-line summary, expanded shows details */
+	let sheetOpen = $state(false);
+	const sheetEmpty = $derived(
+		!searchStore.selectedAddress && !mapStore.isReverseMode && searchStore.searchHistory.length === 0
+	);
 
 	/* ── Debounced search ───────────────────────────────── */
 	function handleInput() {
@@ -83,6 +88,7 @@
 		query = addr.label;
 		suggestions = [];
 		activeIndex = -1;
+		sheetOpen = false;
 		inputEl?.blur();
 	}
 
@@ -91,6 +97,7 @@
 		searchStore.setSelectedAddress(h);
 		mapStore.flyTo(h.coordinates);
 		query = h.label;
+		sheetOpen = false;
 	}
 
 	/* ── Close dropdown on outside click ───────────────── */
@@ -101,6 +108,7 @@
 	/* ── Select all on focus (easy re-search) ───────────── */
 	function handleFocus() {
 		inputEl?.select();
+		sheetOpen = false;
 	}
 
 	/* ── Clear everything ───────────────────────────────── */
@@ -122,6 +130,7 @@
 
 <aside class="panel panel-glass">
 	<!-- ── Header ─────────────────────────────────────── -->
+	<div class="top-card">
 	<header class="panel-header">
 		<div>
 			<h1 class="brand">{t.title}</h1>
@@ -184,9 +193,25 @@
 			/>
 		</div>
 	</div>
+	</div>
 
-	<!-- ── Scrollable body (below search, never clips dropdown) ── -->
-	<div class="panel-body">
+	<!-- ── Scrollable body (below search, never clips dropdown).
+	     On mobile it becomes a bottom sheet ── -->
+	<div class="panel-body" class:open={sheetOpen} class:empty={sheetEmpty}>
+		<button
+			class="sheet-handle"
+			onclick={() => (sheetOpen = !sheetOpen)}
+			aria-expanded={sheetOpen}
+			aria-label={sheetOpen ? t.sheetCollapse : t.sheetExpand}
+		>
+			<span class="sheet-grip" aria-hidden="true"></span>
+			<span class="sheet-summary">
+				{searchStore.selectedAddress?.label ?? t.historyTitle}
+			</span>
+			<ChevronUp size={16} class="sheet-chevron" aria-hidden="true" />
+		</button>
+
+		<div class="sheet-content">
 		<!-- Reverse mode hint -->
 		{#if mapStore.isReverseMode}
 			<p class="hint-text" transition:fly={{ y: -4, duration: 160 }}>
@@ -227,6 +252,7 @@
 				</ul>
 			</div>
 		{/if}
+		</div>
 	</div>
 </aside>
 
@@ -246,12 +272,25 @@
 		overflow: visible;
 	}
 
-	.panel-body {
+	.top-card {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
+	}
+
+	.panel-body {
 		overflow-y: auto;
 		max-height: calc(100vh - 160px);
+	}
+
+	.sheet-content {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	.sheet-handle {
+		display: none;
 	}
 
 	/* ── Header ─────────────────────────────────────── */
@@ -476,17 +515,154 @@
 		color: #ef4444;
 	}
 
-	/* ── Responsive ─────────────────────────────────── */
-	@media (max-width: 480px) {
+	/* ── Mobile: top search card + bottom sheet ─────── */
+	@media (max-width: 640px) {
+		/* The aside stops being a box: its two parts are positioned on their own */
 		.panel {
-			top: 0;
+			display: contents;
+		}
+
+		.top-card,
+		.panel-body {
+			position: absolute;
 			left: 0;
 			right: 0;
-			width: 100%;
-			border-radius: 0 0 14px 14px;
+			background: var(--color-surface-1);
+			border: 1px solid var(--color-border-soft);
+			box-shadow: 0 4px 32px rgba(0, 0, 0, 0.6);
 		}
+
+		.top-card {
+			z-index: 11; /* above the sheet, so the dropdown is never hidden */
+			top: max(10px, env(safe-area-inset-top));
+			margin: 0 10px;
+			padding: 10px 12px 12px;
+			border-radius: 14px;
+			gap: 8px;
+		}
+
+		.brand {
+			font-size: 15px;
+		}
+
+		.brand-sub {
+			display: none;
+		}
+
+		.panel-header {
+			align-items: center;
+		}
+
+		.lang-btn,
+		.reverse-btn {
+			min-width: 44px;
+			min-height: 36px;
+			justify-content: center;
+		}
+
+		.clear-input-btn {
+			width: 28px;
+			height: 28px;
+		}
+
+		.search-input {
+			height: 44px;
+			font-size: 16px; /* below 16px iOS zooms the page on focus */
+		}
+
 		.panel-body {
-			max-height: calc(60vh - 120px);
+			--peek: calc(56px + env(safe-area-inset-bottom));
+			z-index: 10;
+			bottom: 0;
+			max-height: 60dvh;
+			display: flex;
+			flex-direction: column;
+			border-radius: 16px 16px 0 0;
+			border-bottom: none;
+			overflow: hidden;
+			/* Collapsed: only the handle row peeks out */
+			transform: translateY(calc(100% - var(--peek)));
+			transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+		}
+
+		.panel-body.open {
+			transform: translateY(0);
+		}
+
+		.panel-body.empty {
+			display: none;
+		}
+
+		.sheet-handle {
+			position: relative;
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			flex-shrink: 0;
+			width: 100%;
+			min-height: 56px;
+			padding: 10px 16px 0;
+			background: transparent;
+			border: none;
+			color: var(--color-text-primary);
+			cursor: pointer;
+			text-align: left;
+		}
+
+		.sheet-grip {
+			position: absolute;
+			top: 6px;
+			left: 50%;
+			width: 36px;
+			height: 4px;
+			margin-left: -18px;
+			border-radius: 2px;
+			background: var(--color-border);
+		}
+
+		.sheet-summary {
+			flex: 1;
+			min-width: 0;
+			overflow: hidden;
+			white-space: nowrap;
+			text-overflow: ellipsis;
+			font-size: 14px;
+			font-weight: 500;
+		}
+
+		.sheet-handle :global(.sheet-chevron) {
+			flex-shrink: 0;
+			color: var(--color-text-muted);
+			transition: transform 260ms;
+		}
+
+		.panel-body.open .sheet-handle :global(.sheet-chevron) {
+			transform: rotate(180deg);
+		}
+
+		.sheet-content {
+			overflow-y: auto;
+			overscroll-behavior: contain;
+			padding: 4px 16px calc(16px + env(safe-area-inset-bottom));
+		}
+
+		/* Hover-only delete is unreachable on touch screens */
+		.history-delete {
+			opacity: 1;
+			width: 36px;
+			height: 36px;
+		}
+
+		.history-label {
+			min-height: 40px;
+			align-items: center;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.panel-body,
+		.sheet-handle :global(.sheet-chevron) {
+			transition: none;
 		}
 	}
 </style>

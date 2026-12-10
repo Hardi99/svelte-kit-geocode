@@ -175,4 +175,11 @@
 		color: var(--color-text-primary);
 		border-color: var(--color-accent);
 	}
+
+	@media (max-width: 640px) {
+		.copy-btn {
+			min-height: 36px;
+			padding: 0 12px;
+		}
+	}
 </style>
