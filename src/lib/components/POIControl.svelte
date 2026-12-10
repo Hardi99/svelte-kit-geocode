@@ -105,6 +105,13 @@
 				<p class="empty-msg">{t.poiEmpty}</p>
 			{/if}
 
+			<!-- Required by Geoapify's free plan and OpenStreetMap's ODbL licence -->
+			<p class="poi-attribution">
+				<a href="https://www.geoapify.com/" target="_blank" rel="noopener noreferrer">Powered by Geoapify</a>
+				·
+				<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+			</p>
+
 		</div>
 	{/if}
 </div>
@@ -262,6 +269,22 @@
 		color: #ef4444;
 		background: rgba(239, 68, 68, 0.08);
 		border: 1px solid rgba(239, 68, 68, 0.2);
+	}
+
+	/* #8a8a8a: ~5.5:1 on the panel background (the muted/subtle tokens are too faint for 10px text) */
+	.poi-attribution {
+		font-size: 10px;
+		color: #8a8a8a;
+	}
+
+	.poi-attribution a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.poi-attribution a:hover {
+		color: var(--color-text-primary);
+		text-decoration: underline;
 	}
 
 	/* Finger-sized targets on touch screens */
